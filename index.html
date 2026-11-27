@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>世帯FIRE＆夫婦NISAリレー・シミュレーター（ダークモード固定版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #020617;
+      color: #f1f5f9;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #334155;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #3b82f6;
+      cursor: pointer;
+      border: 2px solid #f8fafc;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #60a5fa;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-blue-500/30 selection:text-blue-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold shadow-xl border border-emerald-400/30 transition-all">
+    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastText">設定URLをクリップボードにコピーしました</span>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+            世帯FIRE＆夫婦NISAリレー・シミュレーター
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-400">
+            2027年4月基準｜生活費48.1万円（奨学金2万・2035年5月完済）・名古屋市児童手当・妻社労士ステップ反映
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="shareUrlBtn" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-500 text-white shadow-sm shadow-blue-600/30 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          設定URLをコピー
+        </button>
+        <button id="resetBtn" class="px-3 py-2 text-xs font-medium rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white transition">
+          初期値に戻す
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Preset Scenario Bar (Buttons Always Visible, Details Collapsible) -->
+    <section class="bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-lg space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-400">戦略プリセット比較</span>
+            <span id="collapsed-active-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-blue-950/90 text-blue-300 border border-blue-700/60">
+              選択中：① 半贅沢＋妻NISAリレー（推奨）
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">ライフスタイルと投資ペースのバランスをワンクリックで切り替えられます</p>
+        </div>
+
+        <button id="toggleStrategyBtn" type="button" onclick="toggleStrategySection()" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <span id="toggleStrategyLabel">各戦略の詳細を見る</span>
+          <svg id="toggleStrategyIcon" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Always Visible Strategy Switch Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button onclick="applyPreset('hybrid')" id="preset-hybrid" class="preset-btn px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-blue-600 text-white shadow-sm transition text-left sm:text-center">
+          ① 半贅沢＋妻NISAリレー（推奨）
+        </button>
+        <button onclick="applyPreset('boostCareer')" id="preset-boostCareer" class="preset-btn px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700/60 transition text-left sm:text-center">
+          ② 全力積立加速（2031年増額）
+        </button>
+        <button onclick="applyPreset('fullContinue')" id="preset-fullContinue" class="preset-btn px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700/60 transition text-left sm:text-center">
+          ③ マイペース安定積立（月15万継続）
+        </button>
+      </div>
+
+      <!-- Collapsible Strategy Details (Hidden by default) -->
+      <div id="strategyCollapsibleBody" class="hidden pt-3.5 border-t border-slate-800/80 space-y-4">
+        <!-- Active Strategy Detail Card -->
+        <div id="strategy-detail-box" class="rounded-xl bg-slate-950/70 border border-blue-500/30 p-4 transition-all">
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+            <div class="space-y-1.5 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="strategy-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-blue-950 text-blue-300 border border-blue-700/60">
+                  現在の選択：バランス重視・推奨プラン
+                </span>
+                <h3 id="strategy-title" class="text-sm font-bold text-white">
+                  ① 半贅沢＋妻NISAリレー（推奨）
+                </h3>
+              </div>
+              <p id="strategy-desc" class="text-xs text-slate-300 leading-relaxed">
+                2027年4月から夫NISAへ月15万円を積み立て、42歳（2034年12月）で夫の非課税枠1,800万円が満額になったタイミングで積立額を半分（月7.5万円）に緩めて妻NISAへリレーします。浮いた残り半分（月7.5万円＝年90万円）を「家族の今を楽しむ贅沢・体験予算」へ回し、妻の社労士正社員化による増収分はすべて現金貯蓄（教育費・予備費）へ厚くプールする戦略です。
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 gap-2 shrink-0 md:w-72 text-xs">
+              <div class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                <span class="text-slate-400">夫枠満額後の積立</span>
+                <span id="strategy-meta-invest" class="font-bold text-blue-400">月7.5万円（妻NISAへ）</span>
+              </div>
+              <div class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                <span class="text-slate-400">家族の贅沢・体験枠</span>
+                <span id="strategy-meta-luxury" class="font-bold text-amber-400">月7.5万円（年90万円）</span>
+              </div>
+              <div class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                <span class="text-slate-400">妻キャリア増収の使途</span>
+                <span id="strategy-meta-career" class="font-bold text-emerald-400">100%現金貯蓄（教育費）</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Strategy Quick Comparison Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11px]">
+          <div onclick="applyPreset('hybrid')" id="card-hybrid" class="strategy-mini-card cursor-pointer rounded-xl p-3 bg-blue-950/25 border border-blue-500/50 transition hover:border-blue-400">
+            <div class="font-bold text-blue-300 mb-1">① 半贅沢＋妻NISAリレー</div>
+            <p class="text-slate-300 leading-relaxed">
+              <span class="text-slate-400">特徴：</span>夫NISA満額後は<strong class="text-white">月7.5万投資＋月7.5万贅沢</strong>に二分割。<br>
+              <span class="text-slate-400">狙い：</span>子どもが小中学生のうちに家族旅行や体験に年90万円使いながら、50歳前後でのFIREも無理なく両立。
+            </p>
+          </div>
+          <div onclick="applyPreset('boostCareer')" id="card-boostCareer" class="strategy-mini-card cursor-pointer rounded-xl p-3 bg-slate-800/50 border border-slate-800 transition hover:border-slate-600">
+            <div class="font-bold text-indigo-300 mb-1">② 全力積立加速（2031年増額）</div>
+            <p class="text-slate-300 leading-relaxed">
+              <span class="text-slate-400">特徴：</span>積立を緩めず、2031年の妻正社員化から<strong class="text-white">増収分の50%を積立上乗せ</strong>。<br>
+              <span class="text-slate-400">狙い：</span>夫婦NISA3,600万円を最速で埋め切り、40代後半での早期完全FIRE（最短達成）を目指す。
+            </p>
+          </div>
+          <div onclick="applyPreset('fullContinue')" id="card-fullContinue" class="strategy-mini-card cursor-pointer rounded-xl p-3 bg-slate-800/50 border border-slate-800 transition hover:border-slate-600">
+            <div class="font-bold text-emerald-300 mb-1">③ マイペース安定積立（月15万継続）</div>
+            <p class="text-slate-300 leading-relaxed">
+              <span class="text-slate-400">特徴：</span>特別贅沢枠は設けず<strong class="text-white">毎月15万円の定額積立</strong>を淡々と妻NISAへ継続。<br>
+              <span class="text-slate-400">狙い：</span>妻の増収分＋奨学金完済分をすべて現金貯蓄へ回し、教育費と資産形成の盤石な安全性を確保。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top 4 KPI Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: FIRE Achievement Ages -->
+      <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">FIRE達成年齢（サイド / 完全）</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-purple-950/80 text-purple-300 border border-purple-800/50">4%ルール</span>
+        </div>
+        <div id="kpi-fire-ages" class="mt-2 text-2xl font-bold text-purple-400">
+          --歳 / --歳
+        </div>
+        <p id="kpi-fire-targets" class="mt-1 text-xs text-slate-400">
+          サイド 7,215万円 / 完全 14,430万円
+        </p>
+      </div>
+
+      <!-- KPI 2: Assets at Age 45 & 50 -->
+      <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">総資産推移（45歳 / 50歳時点）</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-blue-950/80 text-blue-300 border border-blue-800/50">世帯合計</span>
+        </div>
+        <div id="kpi-assets-45-50" class="mt-2 text-xl sm:text-2xl font-bold text-blue-400">
+          --万 / --万
+        </div>
+        <p id="kpi-husband-cap" class="mt-1 text-xs text-slate-400">
+          夫NISA満額到達：42歳（2034年12月）
+        </p>
+      </div>
+
+      <!-- KPI 3: Monthly Cash Surplus -->
+      <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">毎月の現金黒字（積立15万後）</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-800/50">奨学金完済効果</span>
+        </div>
+        <div id="kpi-monthly-surplus" class="mt-2 text-2xl font-bold text-emerald-400">
+          +5.6万 → +28.4万/月
+        </div>
+        <p class="mt-1 text-xs text-slate-400">
+          2035年5月奨学金完済で月+2万円＆妻正社員化反映
+        </p>
+      </div>
+
+      <!-- KPI 4: Luxury & Experience Budget -->
+      <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400">夫枠達成後の「贅沢・体験予算」</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-950/80 text-amber-300 border border-amber-800/50">家族の今</span>
+        </div>
+        <div id="kpi-luxury-budget" class="mt-2 text-2xl font-bold text-amber-400">
+          月7.5万円（年90万円）
+        </div>
+        <p id="kpi-cum-luxury" class="mt-1 text-xs text-slate-400">
+          50歳までの累計自由予算：-- 万円
+        </p>
+      </div>
+    </section>
+
+    <!-- Main Interactive Workspace: Left Controls (4 cols) + Right Chart & Breakdown (8 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Control Panel -->
+      <aside class="lg:col-span-4 space-y-4">
+        <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+              パラメータ調整パネル
+            </h2>
+            <span class="text-[11px] text-slate-400">リアルタイム連動</span>
+          </div>
+
+          <!-- 1. Living Expenses & Scholarship -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. 生活費＆奨学金（2035年5月完済）</h3>
+              <span class="text-xs font-bold text-rose-400">当初計 <span id="val-initialTotalExpense">48.1</span> 万円/月</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <label for="baseExpense" class="font-medium text-slate-300">基本生活費（家賃・食費・日用品等／奨学金除く）</label>
+                <span class="font-bold text-white"><span id="val-baseExpense">41.6</span> 万円/月</span>
+              </div>
+              <input id="baseExpense" type="range" min="30" max="55" step="0.1" value="41.6" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <label for="specialReserve" class="font-medium text-slate-300">突発・特別費の平均積立枠（旅行・家電等）</label>
+                <span class="font-bold text-white"><span id="val-specialReserve">4.5</span> 万円/月</span>
+              </div>
+              <input id="specialReserve" type="range" min="0" max="10" step="0.5" value="4.5" class="w-full" />
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/70 space-y-1.5 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="font-semibold text-slate-200">奨学金返済（400万円・2018年10月開始）</span>
+                <span class="px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800/60 font-bold text-[11px]">2.0万円/月</span>
+              </div>
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                200回払いのため<strong class="text-slate-200">2035年5月（夫43歳）に自動完済</strong>。2035年6月以降は自動的に<strong class="text-emerald-400">月2.0万円の黒字増</strong>となります。
+              </p>
+            </div>
+          </div>
+
+          <!-- 2. Wife Career Step-up (Sharoushi) -->
+          <div class="space-y-3 pt-3 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">2. 収入・妻社労士ステップアップ</h3>
+              <label class="inline-flex items-center gap-1.5 text-xs text-pink-400 font-semibold cursor-pointer">
+                <input id="wifeCareerStep" type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-pink-500 focus:ring-pink-500" />
+                ステップON
+              </label>
+            </div>
+
+            <div class="flex justify-between text-xs bg-slate-800/60 px-3 py-2 rounded-lg border border-slate-700/50">
+              <span class="text-slate-400">夫手取り＋名古屋市児童手当(当初)</span>
+              <span class="font-bold text-slate-200">57.5万 ＋ 2.0万/月</span>
+            </div>
+
+            <div id="wifeSlidersGroup" class="space-y-3 transition-opacity">
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <label for="wifeShortTimeNet" class="font-medium text-slate-300">2031年4月(次女小2)〜 時短正社員 手取り</label>
+                  <span class="font-bold text-pink-400"><span id="val-wifeShortTimeNet">22.0</span> 万円/月</span>
+                </div>
+                <input id="wifeShortTimeNet" type="range" min="10" max="32" step="0.5" value="22.0" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <label for="wifeFullTimeNet" class="font-medium text-slate-300">2034年4月(次女小5)〜 フルタイム正社員 手取り</label>
+                  <span class="font-bold text-pink-400"><span id="val-wifeFullTimeNet">30.0</span> 万円/月</span>
+                </div>
+                <input id="wifeFullTimeNet" type="range" min="15" max="45" step="0.5" value="30.0" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Investment & Relay Strategy -->
+          <div class="space-y-3 pt-3 border-t border-slate-800">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">3. NISA積立＆半贅沢リレー設定</h3>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <label for="monthlyInvest" class="font-medium text-slate-300">当初の毎月NISA積立額（2027年4月〜）</label>
+                <span class="font-bold text-blue-400"><span id="val-monthlyInvest">15.0</span> 万円/月</span>
+              </div>
+              <input id="monthlyInvest" type="range" min="5" max="30" step="0.5" value="15.0" class="w-full" />
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <label for="halfLuxuryMode" class="text-xs font-medium text-slate-300 cursor-pointer">
+                夫枠満額後は積立半減（半贅沢＋妻NISAリレー）
+              </label>
+              <input id="halfLuxuryMode" type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-blue-500 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <label for="wifeBoostRatio" class="font-medium text-slate-300">2031年〜妻収入増の「積立上乗せ割合」</label>
+                <span class="font-bold text-indigo-400"><span id="val-wifeBoostRatio">0</span> %</span>
+              </div>
+              <input id="wifeBoostRatio" type="range" min="0" max="100" step="10" value="0" class="w-full" />
+              <p class="text-[11px] text-slate-400 mt-1">※0%の場合、妻の増収分はすべて現金貯蓄（教育費・予備費）へ蓄積されます。</p>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <label for="annualReturn" class="font-medium text-slate-300">想定運用利回り（年率）</label>
+                <span class="font-bold text-emerald-400"><span id="val-annualReturn">5.0</span> %</span>
+              </div>
+              <input id="annualReturn" type="range" min="1" max="10" step="0.5" value="5.0" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Chart & Expense Breakdown (8 cols) -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- Main Asset Projection Chart -->
+        <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white">世帯資産推移グラフ（2027年〜2060年）</h2>
+              <p class="text-xs text-slate-400">
+                積み上げ棒グラフ（夫NISA・妻NISA・特定口座・現金残高）と、4%ルールFIRE目標ライン
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-950/70 text-amber-300 border border-amber-800/50 font-medium">
+                サイドFIRE: <strong id="chart-side-label">7,215万円</strong>
+              </span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-950/70 text-rose-300 border border-rose-800/50 font-medium">
+                完全FIRE: <strong id="chart-target-label">14,430万円</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="relative w-full h-[320px] sm:h-[390px]">
+            <canvas id="fireChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 9-Category Monthly Budget Breakdown Card (48.1万円) -->
+        <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-white">確定した月間生活費（48.1万円）の9費目内訳目安</h3>
+              <p class="text-xs text-slate-400">
+                AI定額化（月6,700円）＆奨学金（2.0万円・2035年5月完済）を反映した家計基準モデル
+              </p>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 self-start sm:self-auto">
+              2035年6月〜 奨学金完済で 46.1万円/月へ自動移行
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50 flex justify-between items-center">
+              <span class="text-slate-300">① 住居費（家賃・管理費）</span>
+              <span class="font-bold text-white">14.8 万円</span>
+            </div>
+            <div class="p-3 rounded-xl bg-blue-950/50 flex justify-between items-center border border-blue-800/60">
+              <span class="text-blue-200 font-medium">② 奨学金（〜2035年5月）</span>
+              <span class="font-bold text-blue-300">2.0 万円</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50 flex justify-between items-center">
+              <span class="text-slate-300">③ 食費（自炊・外食・カフェ）</span>
+              <span class="font-bold text-white">8.5 万円</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50 flex justify-between items-center">
+              <span class="text-slate-300">④ 日用品・ドラッグストア</span>
+              <span class="font-bold text-white">2.5 万円</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50 flex justify-between items-center">
+              <span class="text-slate-300">⑤ 子供費（保育・習い事・服）</span>
+              <span class="font-bold text-white">4.5 万円</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50 flex justify-between items-center">
+              <span class="text-slate-300">⑥ 交通費（地下鉄・カーシェア）</span>
+              <span class="font-bold text-white">1.8 万円</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50 flex justify-between items-center">
+              <span class="text-slate-300">⑦ 光熱・通信・AI6,700円・サブスク</span>
+              <span class="font-bold text-white">4.5 万円</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50 flex justify-between items-center">
+              <span class="text-slate-300">⑧ 被服・美容・医療・交際雑費</span>
+              <span class="font-bold text-white">5.0 万円</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50 flex justify-between items-center">
+              <span class="text-slate-300">⑨ 突発・特別費平均積立枠</span>
+              <span class="font-bold text-white">4.5 万円</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Year-by-Year Detailed Cashflow & Asset Table -->
+    <section class="bg-slate-900 rounded-2xl border border-slate-800 shadow-lg overflow-hidden">
+      <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">年度別キャッシュフロー＆資産推移詳細テーブル（2027年度〜2060年度）</h2>
+          <p class="text-xs text-slate-400">
+            児童手当の段階減額（2040年・2042年）と奨学金完済（2035年5月）を月単位で精密計算した年次集計（単位：万円）
+          </p>
+        </div>
+        <button id="exportCsvBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition self-start sm:self-auto">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          CSVダウンロード
+        </button>
+      </div>
+
+      <div class="overflow-x-auto max-h-[500px]">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 bg-slate-800 text-slate-300 border-b border-slate-700 z-10">
+            <tr>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap">年度</th>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap">夫年齢</th>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap">長女 / 次女</th>
+              <th class="py-3 px-3 font-semibold text-right whitespace-nowrap">世帯手取り</th>
+              <th class="py-3 px-3 font-semibold text-right whitespace-nowrap">児童手当</th>
+              <th class="py-3 px-3 font-semibold text-right whitespace-nowrap">生活費+奨学金</th>
+              <th class="py-3 px-3 font-semibold text-right whitespace-nowrap">積立投資</th>
+              <th class="py-3 px-3 font-semibold text-right whitespace-nowrap text-amber-400">贅沢予算</th>
+              <th class="py-3 px-3 font-semibold text-right whitespace-nowrap text-emerald-400">現金残高</th>
+              <th class="py-3 px-3 font-semibold text-right whitespace-nowrap text-blue-400">運用資産計</th>
+              <th class="py-3 px-3 font-semibold text-right whitespace-nowrap">世帯総資産</th>
+              <th class="py-3 px-3 font-semibold text-right whitespace-nowrap">FIRE達成率</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleTableBody" class="divide-y divide-slate-800/80">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500">
+    ※2027年4月を起点（夫35歳・妻31歳・長女5歳・次女3歳）とし、月次複利・奨学金2035年5月完済・名古屋市児童手当（高校生年度末まで）を反映しています。
+  </footer>
+
+  <script>
+    // Confirmed Parameters (April 2027 Baseline)
+    const defaultParams = {
+      husbandNisa: 400,         // 初期 夫NISA (万円)
+      wifeNisa: 300,            // 初期 妻NISA (万円)
+      initialCash: 100,         // 初期 現金残高 (万円)
+      husbandNetMonthly: 57.5,  // 夫手取り (万円/月)
+      wifeInitialNet: 9.2,      // 妻当初パート手取り (万円/月)
+      wifeCareerStep: true,     // 妻社労士ステップアップ有効フラグ
+      wifeShortTimeNet: 22.0,   // 2031年4月(次女小2)〜 時短正社員手取り (万円/月)
+      wifeFullTimeNet: 30.0,    // 2034年4月(次女小5)〜 フルタイム正社員手取り (万円/月)
+      baseExpense: 41.6,        // 基本生活費（家賃14.8+食費8.5+日用品2.5+子供4.5+交通1.8+光熱通信AI4.5+被服医療5.0 = 41.6万円/月）
+      specialReserve: 4.5,      // 突発・特別費平均積立枠 (万円/月) -> 41.6 + 4.5 + 奨学金2.0 = 48.1万円/月
+      monthlyInvest: 15.0,      // 当初毎月NISA積立額 (万円/月)
+      halfLuxuryMode: true,     // 夫枠満額後は積立半減（半贅沢＋妻NISAリレー）
+      wifeBoostRatio: 0,        // 2031年〜妻収入増の積立上乗せ割合 (%)
+      annualReturn: 5.0         // 想定年利 (%)
+    };
+
+    let params = { ...defaultParams };
+    let fireChartInstance = null;
+    let latestRows = [];
+    let isStrategyExpanded = false;
+
+    // Toggle Strategy Details Section
+    window.toggleStrategySection = function() {
+      isStrategyExpanded = !isStrategyExpanded;
+      const body = document.getElementById('strategyCollapsibleBody');
+      const label = document.getElementById('toggleStrategyLabel');
+      const icon = document.getElementById('toggleStrategyIcon');
+      const btn = document.getElementById('toggleStrategyBtn');
+
+      if (isStrategyExpanded) {
+        body.classList.remove('hidden');
+        label.textContent = '詳細を閉じる';
+        icon.classList.add('rotate-180');
+        btn.setAttribute('aria-expanded', 'true');
+      } else {
+        body.classList.add('hidden');
+        label.textContent = '各戦略の詳細を見る';
+        icon.classList.remove('rotate-180');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    };
+
+    // Load parameters from URL query string if shared via link
+    function loadParamsFromUrl() {
+      try {
+        const searchParams = new URLSearchParams(window.location.search);
+        if (searchParams.size === 0) return;
+
+        const numericKeys = ['baseExpense', 'specialReserve', 'wifeShortTimeNet', 'wifeFullTimeNet', 'monthlyInvest', 'wifeBoostRatio', 'annualReturn'];
+        numericKeys.forEach(k => {
+          if (searchParams.has(k)) {
+            const val = parseFloat(searchParams.get(k));
+            if (!isNaN(val)) params[k] = val;
+          }
+        });
+        if (searchParams.has('halfLuxuryMode')) {
+          params.halfLuxuryMode = searchParams.get('halfLuxuryMode') === '1';
+        }
+        if (searchParams.has('wifeCareerStep')) {
+          params.wifeCareerStep = searchParams.get('wifeCareerStep') === '1';
+        }
+      } catch (e) {
+        console.warn('URLパラメータの読み込みをスキップしました:', e);
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    // Grade labels for Fiscal Year starting April (2027 + yearIndex)
+    function getChildrenLabels(yearIndex) {
+      const olderGradeAge = 5 + yearIndex;
+      const youngerGradeAge = 3 + yearIndex;
+
+      const formatGrade = (age) => {
+        if (age === 3) return '年少';
+        if (age === 4) return '年中';
+        if (age === 5) return '年長';
+        if (age >= 6 && age <= 11) return `小${age - 5}`;
+        if (age >= 12 && age <= 14) return `中${age - 11}`;
+        if (age >= 15 && age <= 17) return `高${age - 14}`;
+        if (age >= 18 && age <= 21) return `大${age - 17}`;
+        return `${age}歳`;
+      };
+
+      return `${formatGrade(olderGradeAge)} / ${formatGrade(youngerGradeAge)}`;
+    }
+
+    // Nagoya City Child Allowance per Fiscal Year (April to March)
+    function getChildAllowanceMonthly(yearIndex) {
+      let monthly = 0;
+      if (yearIndex <= 12) monthly += 1.0; // Older child through March 2040
+      if (yearIndex <= 14) monthly += 1.0; // Younger child through March 2042
+      return monthly;
+    }
+
+    // Core Month-by-Month Simulation (April 2027 to March 2061, 34 Fiscal Years: FY2027..FY2060)
+    function runSimulation() {
+      const startYear = 2027;
+      const numYears = 34;
+      const monthlyRate = params.annualReturn > 0 ? Math.pow(1 + params.annualReturn / 100, 1 / 12) - 1 : 0;
+
+      let hNisaBalance = params.husbandNisa;
+      let hNisaPrincipal = params.husbandNisa;
+      let wNisaBalance = params.wifeNisa;
+      let wNisaPrincipal = params.wifeNisa;
+      let taxableBalance = 0;
+      let cashBalance = params.initialCash;
+
+      let husbandCapYear = null;
+      let husbandCapMonth = null;
+      let husbandCapAge = null;
+
+      const initialTotalMonthlyExpense = params.baseExpense + params.specialReserve + 2.0;
+      const conservativeFireTarget = initialTotalMonthlyExpense * 12 * 25;
+      const conservativeSideTarget = conservativeFireTarget * 0.5;
+
+      let sideFireAge = null;
+      let fullFireAge = null;
+      let cumulativeLuxury = 0;
+
+      const rows = [];
+
+      for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
+        const fiscalYear = startYear + yearIndex;
+        const husbandAge = 35 + yearIndex;
+
+        // Wife monthly net income by career phase
+        let wifeMonthlyNet = params.wifeInitialNet;
+        if (params.wifeCareerStep) {
+          if (yearIndex >= 7) {
+            wifeMonthlyNet = params.wifeFullTimeNet;
+          } else if (yearIndex >= 4) {
+            wifeMonthlyNet = params.wifeShortTimeNet;
+          }
+        }
+
+        const allowanceMonthly = getChildAllowanceMonthly(yearIndex);
+
+        let annualNetIncome = 0;
+        let annualAllowance = 0;
+        let annualLivingAndScholarship = 0;
+        let annualInvested = 0;
+        let annualLuxury = 0;
+
+        for (let m = 0; m < 12; m++) {
+          const calYear = fiscalYear + (m >= 9 ? 1 : 0);
+          const calMonth = ((3 + m) % 12) + 1;
+
+          // Scholarship repayment: 2.0万円/month until May 2035
+          const isScholarshipActive = (calYear < 2035) || (calYear === 2035 && calMonth <= 5);
+          const scholarshipMonthly = isScholarshipActive ? 2.0 : 0.0;
+
+          const monthlyLivingCost = params.baseExpense + params.specialReserve + scholarshipMonthly;
+          const totalMonthlyIncome = params.husbandNetMonthly + wifeMonthlyNet + allowanceMonthly;
+
+          // Investment compounding
+          hNisaBalance *= (1 + monthlyRate);
+          wNisaBalance *= (1 + monthlyRate);
+          taxableBalance *= (1 + monthlyRate);
+
+          const wifeIncomeGain = Math.max(0, wifeMonthlyNet - params.wifeInitialNet);
+          const careerBoost = wifeIncomeGain * (params.wifeBoostRatio / 100);
+          const targetMonthlyAllocation = params.monthlyInvest + careerBoost;
+
+          let actualInvest = 0;
+          let luxurySpend = 0;
+
+          if (hNisaPrincipal < 1800) {
+            // Phase 1: Husband NISA accumulation
+            const remH = 1800 - hNisaPrincipal;
+            const toH = Math.min(targetMonthlyAllocation, remH);
+            hNisaPrincipal += toH;
+            hNisaBalance += toH;
+            actualInvest = toH;
+
+            if (hNisaPrincipal >= 1800 && husbandCapYear === null) {
+              husbandCapYear = calYear;
+              husbandCapMonth = calMonth;
+              husbandCapAge = 35 + yearIndex + (m >= 9 ? 1 : 0);
+            }
+          } else {
+            // Phase 2: Husband NISA 1,800万 reached -> Relay to Wife NISA (and taxable if exceeded)
+            const relayRatio = params.halfLuxuryMode ? 0.5 : 1.0;
+            const investTarget = targetMonthlyAllocation * relayRatio;
+            luxurySpend = targetMonthlyAllocation * (1 - relayRatio);
+
+            if (wNisaPrincipal < 1800) {
+              const remW = 1800 - wNisaPrincipal;
+              const toW = Math.min(investTarget, remW);
+              wNisaPrincipal += toW;
+              wNisaBalance += toW;
+              const overflow = investTarget - toW;
+              if (overflow > 0) {
+                taxableBalance += overflow;
+              }
+              actualInvest = investTarget;
+            } else {
+              // Both NISA 3,600万 filled -> continue in taxable brokerage if boost/continue active
+              taxableBalance += investTarget;
+              actualInvest = investTarget;
+            }
+          }
+
+          const monthlyCashSurplus = totalMonthlyIncome - monthlyLivingCost - actualInvest - luxurySpend;
+          cashBalance += monthlyCashSurplus;
+
+          annualNetIncome += (params.husbandNetMonthly + wifeMonthlyNet);
+          annualAllowance += allowanceMonthly;
+          annualLivingAndScholarship += monthlyLivingCost;
+          annualInvested += actualInvest;
+          annualLuxury += luxurySpend;
+        }
+
+        cumulativeLuxury += annualLuxury;
+        const investedAssets = Math.round(hNisaBalance + wNisaBalance + taxableBalance);
+        const totalAssets = Math.round(hNisaBalance + wNisaBalance + taxableBalance + cashBalance);
+        const fireProgressPct = ((totalAssets / conservativeFireTarget) * 100).toFixed(1);
+
+        if (sideFireAge === null && totalAssets >= conservativeSideTarget) {
+          sideFireAge = husbandAge;
+        }
+        if (fullFireAge === null && totalAssets >= conservativeFireTarget) {
+          fullFireAge = husbandAge;
+        }
+
+        rows.push({
+          fiscalYear,
+          husbandAge,
+          grades: getChildrenLabels(yearIndex),
+          netIncome: Math.round(annualNetIncome),
+          allowance: Math.round(annualAllowance),
+          expense: Math.round(annualLivingAndScholarship),
+          annualInvest: Math.round(annualInvested),
+          luxuryBudget: Math.round(annualLuxury),
+          cumLuxury: Math.round(cumulativeLuxury),
+          hNisa: Math.round(hNisaBalance),
+          wNisaAndTaxable: Math.round(wNisaBalance + taxableBalance),
+          investedAssets,
+          cash: Math.round(cashBalance),
+          totalAssets,
+          fireProgressPct
+        });
+      }
+
+      latestRows = rows;
+      updateDashboard(rows, {
+        husbandCapYear,
+        husbandCapMonth,
+        husbandCapAge,
+        conservativeFireTarget,
+        conservativeSideTarget,
+        sideFireAge,
+        fullFireAge,
+        initialTotalMonthlyExpense
+      });
+    }
+
+    function updateDashboard(rows, meta) {
+      const sideStr = meta.sideFireAge ? `${meta.sideFireAge}歳` : '68歳+';
+      const fullStr = meta.fullFireAge ? `${meta.fullFireAge}歳` : '68歳+';
+      document.getElementById('kpi-fire-ages').textContent = `${sideStr} / ${fullStr}`;
+      document.getElementById('kpi-fire-targets').textContent = `サイド ${Math.round(meta.conservativeSideTarget).toLocaleString()}万円 / 完全 ${Math.round(meta.conservativeFireTarget).toLocaleString()}万円`;
+      document.getElementById('chart-side-label').textContent = `${Math.round(meta.conservativeSideTarget).toLocaleString()}万円`;
+      document.getElementById('chart-target-label').textContent = `${Math.round(meta.conservativeFireTarget).toLocaleString()}万円`;
+
+      const r45 = rows.find(r => r.husbandAge === 45) || rows[10];
+      const r50 = rows.find(r => r.husbandAge === 50) || rows[15];
+      document.getElementById('kpi-assets-45-50').textContent = `${r45.totalAssets.toLocaleString()}万 / ${r50.totalAssets.toLocaleString()}万`;
+
+      if (meta.husbandCapAge) {
+        document.getElementById('kpi-husband-cap').textContent = `夫NISA満額到達：${meta.husbandCapAge}歳（${meta.husbandCapYear}年${meta.husbandCapMonth}月）`;
+      } else {
+        document.getElementById('kpi-husband-cap').textContent = `夫NISA満額到達：シミュレーション期間後`;
+      }
+
+      const initIncome = params.husbandNetMonthly + params.wifeInitialNet + 2.0;
+      const initCashSurplus = initIncome - meta.initialTotalMonthlyExpense - params.monthlyInvest;
+
+      const wife2035Net = params.wifeCareerStep ? params.wifeFullTimeNet : params.wifeInitialNet;
+      const post2035Income = params.husbandNetMonthly + wife2035Net + 2.0;
+      const post2035Expense = params.baseExpense + params.specialReserve;
+      const wifeGain = Math.max(0, wife2035Net - params.wifeInitialNet);
+      const basePostInvest = params.monthlyInvest + wifeGain * (params.wifeBoostRatio / 100);
+      const post2035Invest = params.halfLuxuryMode ? basePostInvest * 0.5 : basePostInvest;
+      const post2035Lux = params.halfLuxuryMode ? basePostInvest * 0.5 : 0;
+      const post2035CashSurplus = post2035Income - post2035Expense - post2035Invest - post2035Lux;
+
+      document.getElementById('kpi-monthly-surplus').textContent =
+        `${initCashSurplus >= 0 ? '+' : ''}${initCashSurplus.toFixed(1)}万 → ${post2035CashSurplus >= 0 ? '+' : ''}${post2035CashSurplus.toFixed(1)}万/月`;
+
+      const monthlyLux = params.halfLuxuryMode ? params.monthlyInvest * 0.5 : 0;
+      const annualLux = Math.round(monthlyLux * 12);
+      document.getElementById('kpi-luxury-budget').textContent = `月${monthlyLux.toFixed(1)}万円（年${annualLux.toLocaleString()}万円）`;
+      document.getElementById('kpi-cum-luxury').textContent = `50歳までの累計自由予算：${r50.cumLuxury.toLocaleString()} 万円`;
+
+      const tbody = document.getElementById('scheduleTableBody');
+      tbody.innerHTML = rows.map(r => {
+        const highlightYears = [2027, 2031, 2034, 2035, 2040, 2042, 2047, 2052, 2060];
+        const isHighlight = highlightYears.includes(r.fiscalYear);
+        const rowClass = isHighlight ? 'bg-blue-950/30 font-medium' : 'hover:bg-slate-800/50';
+        const cashClass = r.cash < 0 ? 'text-rose-400 font-bold' : 'text-emerald-400';
+        const pctNum = parseFloat(r.fireProgressPct);
+        const pctBadge = pctNum >= 100
+          ? 'bg-rose-950 text-rose-300 border border-rose-800/60 font-bold'
+          : pctNum >= 50
+            ? 'bg-amber-950 text-amber-300 border border-amber-800/60 font-semibold'
+            : 'text-slate-400';
+
+        return `
+          <tr class="${rowClass} transition-colors">
+            <td class="py-2.5 px-3 whitespace-nowrap">${r.fiscalYear}年度</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${r.husbandAge}歳</td>
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-400">${r.grades}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${r.netIncome.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${r.allowance > 0 ? r.allowance : '-'}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${r.expense.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap font-medium">${r.annualInvest.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap text-amber-400 font-semibold">${r.luxuryBudget > 0 ? r.luxuryBudget.toLocaleString() : '-'}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap ${cashClass}">${r.cash.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap text-blue-400">${r.investedAssets.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap font-bold text-white">${r.totalAssets.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap"><span class="px-1.5 py-0.5 rounded ${pctBadge}">${r.fireProgressPct}%</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      renderChart(rows, meta.conservativeFireTarget, meta.conservativeSideTarget);
+    }
+
+    function renderChart(rows, fireTarget, sideFireTarget) {
+      const ctx = document.getElementById('fireChart').getContext('2d');
+      const gridColor = 'rgba(148, 163, 184, 0.12)';
+      const textColor = '#94a3b8';
+
+      const labels = rows.map(r => `${r.fiscalYear} (${r.husbandAge}歳)`);
+      const hNisaData = rows.map(r => r.hNisa);
+      const wNisaData = rows.map(r => r.wNisaAndTaxable);
+      const cashData = rows.map(r => Math.max(0, r.cash));
+      const fullTargetData = rows.map(() => Math.round(fireTarget));
+      const sideTargetData = rows.map(() => Math.round(sideFireTarget));
+
+      if (fireChartInstance) {
+        fireChartInstance.destroy();
+      }
+
+      fireChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              type: 'line',
+              label: '完全FIRE目標 (4%ルール)',
+              data: fullTargetData,
+              borderColor: '#fb7185',
+              borderWidth: 2,
+              borderDash: [6, 4],
+              pointRadius: 0,
+              fill: false,
+              stack: 'line_full',
+              order: 0
+            },
+            {
+              type: 'line',
+              label: 'サイドFIRE目安 (50%)',
+              data: sideTargetData,
+              borderColor: '#fbbf24',
+              borderWidth: 2,
+              borderDash: [4, 4],
+              pointRadius: 0,
+              fill: false,
+              stack: 'line_side',
+              order: 1
+            },
+            {
+              label: '夫 NISA資産',
+              data: hNisaData,
+              backgroundColor: '#3b82f6',
+              stack: 'assets',
+              borderRadius: 2,
+              order: 2
+            },
+            {
+              label: '妻 NISA・運用資産',
+              data: wNisaData,
+              backgroundColor: '#818cf8',
+              stack: 'assets',
+              borderRadius: 2,
+              order: 3
+            },
+            {
+              label: '現金・生活防衛資金',
+              data: cashData,
+              backgroundColor: '#10b981',
+              stack: 'assets',
+              borderRadius: 2,
+              order: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: textColor,
+                usePointStyle: true,
+                boxWidth: 8,
+                font: { size: 11 }
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              borderColor: '#334155',
+              borderWidth: 1,
+              callbacks: {
+                label: function(context) {
+                  return `${context.dataset.label}: ${Number(context.raw).toLocaleString()} 万円`;
+                },
+                footer: function(tooltipItems) {
+                  let sum = 0;
+                  tooltipItems.forEach(item => {
+                    if (item.dataset.stack === 'assets') {
+                      sum += Number(item.raw);
+                    }
+                  });
+                  return `世帯総資産合計: ${sum.toLocaleString()} 万円`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              stacked: true,
+              grid: { display: false },
+              ticks: {
+                color: textColor,
+                maxRotation: 45,
+                autoSkip: true,
+                maxTicksLimit: 12,
+                font: { size: 10 }
+              }
+            },
+            y: {
+              stacked: true,
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                font: { size: 10 },
+                callback: function(value) {
+                  return value.toLocaleString() + '万';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Sync slider & checkbox inputs with DOM and parameter state
+    function syncInputsToDOM() {
+      const numericKeys = ['baseExpense', 'specialReserve', 'wifeShortTimeNet', 'wifeFullTimeNet', 'monthlyInvest', 'wifeBoostRatio', 'annualReturn'];
+      numericKeys.forEach(key => {
+        const el = document.getElementById(key);
+        const valEl = document.getElementById(`val-${key}`);
+        if (el) el.value = params[key];
+        if (valEl) {
+          valEl.textContent = key === 'wifeBoostRatio' ? params[key] : Number(params[key]).toFixed(1);
+        }
+      });
+
+      const totalInitExp = params.baseExpense + params.specialReserve + 2.0;
+      const totalExpEl = document.getElementById('val-initialTotalExpense');
+      if (totalExpEl) totalExpEl.textContent = totalInitExp.toFixed(1);
+
+      const halfLuxEl = document.getElementById('halfLuxuryMode');
+      if (halfLuxEl) halfLuxEl.checked = params.halfLuxuryMode;
+
+      const wifeStepEl = document.getElementById('wifeCareerStep');
+      if (wifeStepEl) wifeStepEl.checked = params.wifeCareerStep;
+
+      const wifeGroup = document.getElementById('wifeSlidersGroup');
+      if (wifeGroup) {
+        wifeGroup.style.opacity = params.wifeCareerStep ? '1' : '0.45';
+        wifeGroup.style.pointerEvents = params.wifeCareerStep ? 'auto' : 'none';
+      }
+    }
+
+    // Attach event listeners to all interactive controls
+    ['baseExpense', 'specialReserve', 'wifeShortTimeNet', 'wifeFullTimeNet', 'monthlyInvest', 'wifeBoostRatio', 'annualReturn'].forEach(key => {
+      const el = document.getElementById(key);
+      if (el) {
+        el.addEventListener('input', (e) => {
+          params[key] = parseFloat(e.target.value);
+          document.getElementById('collapsed-active-badge').textContent = '選択中：カスタム調整中';
+          syncInputsToDOM();
+          runSimulation();
+        });
+      }
+    });
+
+    document.getElementById('halfLuxuryMode').addEventListener('change', (e) => {
+      params.halfLuxuryMode = e.target.checked;
+      document.getElementById('collapsed-active-badge').textContent = '選択中：カスタム調整中';
+      syncInputsToDOM();
+      runSimulation();
+    });
+
+    document.getElementById('wifeCareerStep').addEventListener('change', (e) => {
+      params.wifeCareerStep = e.target.checked;
+      document.getElementById('collapsed-active-badge').textContent = '選択中：カスタム調整中';
+      syncInputsToDOM();
+      runSimulation();
+    });
+
+    // Presets & Strategy Descriptions
+    const strategyDescriptions = {
+      hybrid: {
+        shortLabel: '選択中：① 半贅沢＋妻NISAリレー（推奨）',
+        badge: '現在の選択：バランス重視・推奨プラン',
+        badgeClass: 'bg-blue-950 text-blue-300 border-blue-700/60',
+        boxBorder: 'border-blue-500/40',
+        title: '① 半贅沢＋妻NISAリレー（推奨）',
+        desc: '2027年4月から夫NISAへ月15万円を積み立て、42歳（2034年12月）で夫の非課税枠1,800万円が満額になったタイミングで積立額を半分（月7.5万円）に緩めて妻NISAへリレーします。浮いた残り半分（月7.5万円＝年90万円）を「家族の今を楽しむ贅沢・体験予算」へ回し、妻の社労士正社員化による増収分はすべて現金貯蓄（教育費・予備費）へ厚くプールする戦略です。',
+        metaInvest: '月7.5万円（妻NISAへ）',
+        metaLuxury: '月7.5万円（年90万円）',
+        metaCareer: '100%現金貯蓄（教育費）'
+      },
+      boostCareer: {
+        shortLabel: '選択中：② 全力積立加速（2031年増額）',
+        badge: '現在の選択：最短FIRE・資産最大化プラン',
+        badgeClass: 'bg-indigo-950 text-indigo-300 border-indigo-700/60',
+        boxBorder: 'border-indigo-500/40',
+        title: '② 全力積立加速（2031年増額）',
+        desc: '夫NISA1,800万円が満額になった後も積立ペースを落とさず（全額妻NISAへリレー）、さらに2031年4月の妻社労士ステップアップによる手取り増加分の50%を毎月の投資へ上乗せ（月21万〜25万円台へ増額）します。夫婦合計3,600万円のNISA枠を最速で埋め切り、40代後半での早期完全FIRE達成を最優先する攻めのプランです。',
+        metaInvest: '月15万→21〜25万円台へ加速',
+        metaLuxury: 'なし（全額を資産形成へ）',
+        metaCareer: '50%投資上乗せ / 50%現金'
+      },
+      fullContinue: {
+        shortLabel: '選択中：③ マイペース安定積立（月15万継続）',
+        badge: '現在の選択：王道定額・現金厚み重視プラン',
+        badgeClass: 'bg-emerald-950 text-emerald-300 border-emerald-700/60',
+        boxBorder: 'border-emerald-500/40',
+        title: '③ マイペース安定積立（月15万継続）',
+        desc: '自動引き落としの「毎月15万円の定額積立」を変えずに、夫NISA満額後はそのまま月15万円を妻NISA口座へ引き継いで継続します。専用の贅沢予算は切り出しませんが、2031年以降の妻の正社員化による増収分と2035年の奨学金完済分を100%現金残高として積み上げるため、大学教育費や住居の選択肢に圧倒的な安心感が生まれます。',
+        metaInvest: '月15.0万円を定額継続',
+        metaLuxury: 'なし（現金余力から都度支出）',
+        metaCareer: '100%現金貯蓄（盤石の安全網）'
+      }
+    };
+
+    window.applyPreset = function(type) {
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+        btn.classList.add('bg-slate-800', 'text-slate-300', 'border', 'border-slate-700/60');
+      });
+      const activeBtn = document.getElementById(`preset-${type}`);
+      activeBtn.classList.remove('bg-slate-800', 'text-slate-300', 'border', 'border-slate-700/60');
+      activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+
+      // Highlight mini cards
+      document.querySelectorAll('.strategy-mini-card').forEach(card => {
+        card.classList.remove('bg-blue-950/25', 'border-blue-500/50', 'bg-indigo-950/25', 'border-indigo-500/50', 'bg-emerald-950/25', 'border-emerald-500/50');
+        card.classList.add('bg-slate-800/50', 'border-slate-800');
+      });
+      const activeCard = document.getElementById(`card-${type}`);
+      if (activeCard) {
+        activeCard.classList.remove('bg-slate-800/50', 'border-slate-800');
+        if (type === 'hybrid') activeCard.classList.add('bg-blue-950/25', 'border-blue-500/50');
+        if (type === 'boostCareer') activeCard.classList.add('bg-indigo-950/25', 'border-indigo-500/50');
+        if (type === 'fullContinue') activeCard.classList.add('bg-emerald-950/25', 'border-emerald-500/50');
+      }
+
+      // Update detail card content & header badge
+      const info = strategyDescriptions[type];
+      if (info) {
+        document.getElementById('collapsed-active-badge').textContent = info.shortLabel;
+
+        const box = document.getElementById('strategy-detail-box');
+        box.classList.remove('border-blue-500/40', 'border-indigo-500/40', 'border-emerald-500/40');
+        box.classList.add(info.boxBorder);
+
+        const badge = document.getElementById('strategy-badge');
+        badge.className = `px-2.5 py-0.5 text-[11px] font-bold rounded-full border ${info.badgeClass}`;
+        badge.textContent = info.badge;
+
+        document.getElementById('strategy-title').textContent = info.title;
+        document.getElementById('strategy-desc').textContent = info.desc;
+        document.getElementById('strategy-meta-invest').textContent = info.metaInvest;
+        document.getElementById('strategy-meta-luxury').textContent = info.metaLuxury;
+        document.getElementById('strategy-meta-career').textContent = info.metaCareer;
+      }
+
+      if (type === 'hybrid') {
+        params.monthlyInvest = 15.0;
+        params.halfLuxuryMode = true;
+        params.wifeBoostRatio = 0;
+        params.wifeCareerStep = true;
+      } else if (type === 'boostCareer') {
+        params.monthlyInvest = 15.0;
+        params.halfLuxuryMode = false;
+        params.wifeBoostRatio = 50;
+        params.wifeCareerStep = true;
+      } else if (type === 'fullContinue') {
+        params.monthlyInvest = 15.0;
+        params.halfLuxuryMode = false;
+        params.wifeBoostRatio = 0;
+        params.wifeCareerStep = true;
+      }
+      syncInputsToDOM();
+      runSimulation();
+    };
+
+    // Share URL Copy
+    document.getElementById('shareUrlBtn').addEventListener('click', () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('baseExpense', params.baseExpense);
+      url.searchParams.set('specialReserve', params.specialReserve);
+      url.searchParams.set('wifeShortTimeNet', params.wifeShortTimeNet);
+      url.searchParams.set('wifeFullTimeNet', params.wifeFullTimeNet);
+      url.searchParams.set('monthlyInvest', params.monthlyInvest);
+      url.searchParams.set('wifeBoostRatio', params.wifeBoostRatio);
+      url.searchParams.set('annualReturn', params.annualReturn);
+      url.searchParams.set('halfLuxuryMode', params.halfLuxuryMode ? '1' : '0');
+      url.searchParams.set('wifeCareerStep', params.wifeCareerStep ? '1' : '0');
+
+      const shareString = url.toString();
+      const tempInput = document.createElement('input');
+      tempInput.value = shareString;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+
+      showToast('現在のスライダー設定を含むURLをコピーしました！');
+    });
+
+    // Reset
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      params = { ...defaultParams };
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+      applyPreset('hybrid');
+      showToast('確定条件の初期値にリセットしました');
+    });
+
+    // CSV Export
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const headers = ['年度', '夫年齢', '長女_次女', '世帯手取り(万円)', '児童手当(万円)', '生活費+奨学金(万円)', '積立投資(万円)', '贅沢予算(万円)', '現金残高(万円)', '運用資産計(万円)', '世帯総資産(万円)', 'FIRE達成率(%)'];
+      const csvLines = [headers.join(',')];
+      latestRows.forEach(r => {
+        csvLines.push([
+          r.fiscalYear, r.husbandAge, `"${r.grades}"`, r.netIncome, r.allowance, r.expense,
+          r.annualInvest, r.luxuryBudget, r.cash, r.investedAssets, r.totalAssets, r.fireProgressPct
+        ].join(','));
+      });
+      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'fire_simulation_dark_mode.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      loadParamsFromUrl();
+      syncInputsToDOM();
+      runSimulation();
+    });
+  </script>
+</body>
+</html>
